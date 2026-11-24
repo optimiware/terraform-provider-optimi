@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.0/configuration-schema.json
+package: platformapi
+output: client.gen.go
+generate:
+  models: true
+  client: true
+compatibility:
+  always-prefix-enum-values: true
+output-options:
+  include-operation-ids:
+    # Identity & feature catalog
+    - getCurrentUser
+    - getCurrentAccess
+    - listFeatures
+    # Tenants
+    - getTenants
+    - createTenant
+    - getTenant
+    - patchTenant
+    # Subscriptions & entitlements
+    - listSubscriptions
+    - createSubscription
+    - patchSubscription
+    - listEntitlements
+    - patchEntitlement
+    # RBAC roles & scopes
+    - listScopes
+    - listRoles
+    - createRole
+    - replaceRole
+    - deleteRole
+    # Tenant members & features
+    - listMembers
+    - getMember
+    - patchMember
+    - deleteMember
+    - putMemberRole
+    - deleteMemberRole
+    - getMemberFeatures
+    - putMemberFeature
+    # Platform directory (staff)
+    - listPlatformUsers
+    - getPlatformUser
+    - patchPlatformUser
+    # Tenant invitations
+    - listInvitations
+    - createInvitation
+    - editInvitation
+    - resendInvitation
+    - revokeInvitation
+    # Platform invitations
+    - listPlatformInvitations
+    - createPlatformInvitation
+    - editPlatformInvitation
+    - resendPlatformInvitation
+    - revokePlatformInvitation
+  type-mapping:
+    string:
+      formats:
+        uuid:
+          type: string
