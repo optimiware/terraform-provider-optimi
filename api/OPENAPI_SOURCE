@@ -1,0 +1,4 @@
+repository: optimiware/platform
+path: packages/dashboard/openapi.yaml
+commit: eb8389e66944d8b92983570831f5fd81163f240f
+synced_at: 2026-11-24T02:35:20Z

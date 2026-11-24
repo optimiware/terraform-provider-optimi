@@ -65,6 +65,25 @@ func HasCode(err error, code string) bool {
 	return errors.As(err, &apiErr) && apiErr.Code == code
 }
 
+// CheckStatus returns nil for 2xx HTTP status codes and a structured *APIError
+// for all non-2xx responses. It parses RFC 7807 application/problem+json bodies
+// when present and falls back to plain-text middleware errors.
+func CheckStatus(statusCode int, contentType string, body []byte) error {
+	if statusCode >= 200 && statusCode < 300 {
+		return nil
+	}
+	return parseAPIError(statusCode, contentType, body)
+}
+
+// CheckResponse is a convenience wrapper around CheckStatus for *http.Response
+// values returned alongside a pre-read body (such as generated client responses).
+func CheckResponse(resp *http.Response, body []byte) error {
+	if resp == nil {
+		return errors.New("optimi API error: nil HTTP response")
+	}
+	return CheckStatus(resp.StatusCode, resp.Header.Get("Content-Type"), body)
+}
+
 type problemBody struct {
 	Type   string `json:"type"`
 	Title  string `json:"title"`

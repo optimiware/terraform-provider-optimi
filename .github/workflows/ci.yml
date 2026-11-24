@@ -22,6 +22,9 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Check generated OpenAPI client is up to date
+        run: go generate ./... && git diff --exit-code -- internal/platformapi/
+
       - name: Check gofmt
         run: make fmt-check
 

@@ -6,9 +6,10 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 DIST_DIR ?= dist
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: help fmt-check vet test testacc build install tofu-check check clean
+.PHONY: help generate fmt-check vet test testacc build install tofu-check check clean
 
 help:
+	@echo "generate    Regenerate Go API client from api/openapi.yaml"
 	@echo "fmt-check   Verify Go files are formatted with gofmt"
 	@echo "vet         Run go vet across all packages"
 	@echo "test        Run unit tests with the race detector"
@@ -18,6 +19,9 @@ help:
 	@echo "tofu-check  Check OpenTofu formatting in examples/"
 	@echo "check       Run all local verification gates (fmt-check, vet, test, build, tofu-check)"
 	@echo "clean       Remove build artifacts"
+
+generate:
+	go generate ./...
 
 fmt-check:
 	@unformatted="$$(gofmt -l .)"; \

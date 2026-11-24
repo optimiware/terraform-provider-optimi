@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/optimiware/terraform-provider-optimi/internal/platformapi"
 )
 
 const (
@@ -55,6 +57,7 @@ type Client struct {
 	token      string
 	userAgent  string
 	httpClient *http.Client
+	api        *platformapi.ClientWithResponses
 }
 
 // ParseEndpoint validates a Platform API origin. HTTPS is required for all
@@ -119,12 +122,24 @@ func New(cfg Config) (*Client, error) {
 	httpClient := NewHTTPClient()
 	if cfg.HTTPClient != nil {
 		cloned := *cfg.HTTPClient
-		if cloned.CheckRedirect == nil {
-			cloned.CheckRedirect = func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			}
+		cloned.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
 		}
 		httpClient = &cloned
+	}
+
+	apiClient, err := platformapi.NewClientWithResponses(
+		baseURL.String()+"/v1",
+		platformapi.WithHTTPClient(httpClient),
+		platformapi.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
+			req.Header.Set("Authorization", "Bearer "+token)
+			req.Header.Set("Accept", "application/json")
+			req.Header.Set("User-Agent", userAgent)
+			return nil
+		}),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create platform API client: %w", err)
 	}
 
 	return &Client{
@@ -132,7 +147,14 @@ func New(cfg Config) (*Client, error) {
 		token:      token,
 		userAgent:  userAgent,
 		httpClient: httpClient,
+		api:        apiClient,
 	}, nil
+}
+
+// API returns the generated OpenAPI client preconfigured with the validated
+// /v1 server URL, bearer authentication, User-Agent, and redirect protection.
+func (c *Client) API() *platformapi.ClientWithResponses {
+	return c.api
 }
 
 // BaseURL returns a copy of the validated API origin.
@@ -237,8 +259,8 @@ func (c *Client) DoJSON(ctx context.Context, method, apiPath string, reqBody, re
 		return fmt.Errorf("response from %s %s exceeded %d bytes", method, targetURL.Path, maxResponseBytes)
 	}
 
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return parseAPIError(resp.StatusCode, resp.Header.Get("Content-Type"), data)
+	if err := CheckStatus(resp.StatusCode, resp.Header.Get("Content-Type"), data); err != nil {
+		return err
 	}
 
 	if respBody == nil || resp.StatusCode == http.StatusNoContent || len(bytes.TrimSpace(data)) == 0 {
