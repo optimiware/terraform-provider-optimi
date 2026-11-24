@@ -6,7 +6,7 @@ Instructions for engineers and AI agents working in `optimiware/terraform-provid
 
 `terraform-provider-optimi` is the OpenTofu / Terraform provider for declaratively managing **Optimi Platform (MYO)** (`components/platform`) control-plane configuration, focused on **tenants** and **RBAC** (custom roles, scopes, tenant memberships, role assignments, member feature overrides, staff access, invitations, and tenant entitlements/subscriptions).
 
-- **Current phase:** Repository foundation only (provider scaffold, HTTP client, build/test/CI pipeline, and architecture blueprint). No managed resources or data sources are shipped yet. Do not describe planned resources as implemented.
+- **Current phase:** `v0.1.0` complete — ships 10 managed resources (`optimi_tenant`, `optimi_tenant_subscription`, `optimi_tenant_entitlement`, `optimi_role`, `optimi_member`, `optimi_member_role`, `optimi_member_feature`, `optimi_platform_user_access`, `optimi_invitation`, `optimi_platform_invitation`), 8 data sources (`optimi_current_user`, `optimi_features`, `optimi_members`, `optimi_platform_user`, `optimi_roles`, `optimi_scopes`, `optimi_tenant`, `optimi_tenants`), `oapi-codegen` typed API client, `tfplugindocs` registry documentation, offline `httptest` unit tests, and a `TF_ACC=1` QA acceptance test suite.
 - **API source of truth:** `components/platform/packages/dashboard/openapi.yaml` owns the HTTP request/response shapes, and `components/platform/platform/api/mux.go` owns route paths and authorization policies. Verify against `components/platform` before implementing or updating any client call or schema attribute.
 
 ## Shared Optimi Conventions
@@ -48,6 +48,8 @@ Any client code, resource, or data source MUST preserve these Optimi Platform in
 
 Every pull request MUST pass local and CI verification before review:
 
+- **OpenAPI client codegen:** `make generate` (`go generate ./...`; keep `internal/platformapi/` in sync with `api/openapi.yaml`).
+- **Registry documentation:** `make docs` (`go tool tfplugindocs generate` and `validate`; keep `docs/index.md`, `docs/resources/`, and `docs/data-sources/` in sync with schemas and `examples/`, preserving `docs/specs/`).
 - **Full local check:** `make check` (`gofmt`, `go vet`, `go test -race -count=1 ./...`, `go build`, `tofu fmt -check`).
 - **Unit tests:** `make test` (`go test -race -count=1 ./...`, offline, using `httptest` mocks).
 - **Acceptance tests:** `make testacc` (`TF_ACC=1 go test -v -race -count=1 ./...`, gated behind `TF_ACC=1`, runs against a live or local QA Platform instance such as `components/platform/scripts/qa/up.sh`).

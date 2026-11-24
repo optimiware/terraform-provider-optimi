@@ -6,10 +6,11 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 DIST_DIR ?= dist
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: help generate fmt-check vet test testacc build install tofu-check check clean
+.PHONY: help generate docs fmt-check vet test testacc build install tofu-check check clean
 
 help:
 	@echo "generate    Regenerate Go API client from api/openapi.yaml"
+	@echo "docs        Generate and validate Terraform Registry docs under docs/"
 	@echo "fmt-check   Verify Go files are formatted with gofmt"
 	@echo "vet         Run go vet across all packages"
 	@echo "test        Run unit tests with the race detector"
@@ -22,6 +23,10 @@ help:
 
 generate:
 	go generate ./...
+
+docs:
+	go tool tfplugindocs generate --provider-name optimi --rendered-provider-name "Optimi"
+	go tool tfplugindocs validate --provider-name optimi
 
 fmt-check:
 	@unformatted="$$(gofmt -l .)"; \
