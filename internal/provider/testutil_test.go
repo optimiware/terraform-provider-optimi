@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 			_ = os.Setenv(envTfAccTerraformPath, tofuPath)
 		}
 	}
-	if strings.EqualFold(strings.TrimSuffix(filepath.Base(tfPath), filepath.Ext(tfPath)), "tofu") {
+	if tfPath != "" && strings.EqualFold(strings.TrimSuffix(filepath.Base(tfPath), filepath.Ext(tfPath)), "tofu") {
 		if os.Getenv(resource.EnvTfAccProviderHost) == "" {
 			_ = os.Setenv(resource.EnvTfAccProviderHost, "registry.opentofu.org")
 		}
@@ -47,6 +47,11 @@ func TestMain(m *testing.M) {
 		}
 	}
 	os.Exit(m.Run())
+}
+
+func hclQuote(s string) string {
+	escaped := strings.NewReplacer("${", "$${", "%{", "%%{").Replace(s)
+	return fmt.Sprintf("%q", escaped)
 }
 
 // testProtoV6ProviderFactories returns Protocol v6 provider factories backed
@@ -63,16 +68,16 @@ func providerConfigHCL(endpoint, token, tenantID, auditReason string) string {
 	var b strings.Builder
 	b.WriteString("provider \"optimi\" {\n")
 	if endpoint != "" {
-		fmt.Fprintf(&b, "  endpoint     = %q\n", endpoint)
+		fmt.Fprintf(&b, "  endpoint     = %s\n", hclQuote(endpoint))
 	}
 	if token != "" {
-		fmt.Fprintf(&b, "  token        = %q\n", token)
+		fmt.Fprintf(&b, "  token        = %s\n", hclQuote(token))
 	}
 	if tenantID != "" {
-		fmt.Fprintf(&b, "  tenant_id    = %q\n", tenantID)
+		fmt.Fprintf(&b, "  tenant_id    = %s\n", hclQuote(tenantID))
 	}
 	if auditReason != "" {
-		fmt.Fprintf(&b, "  audit_reason = %q\n", auditReason)
+		fmt.Fprintf(&b, "  audit_reason = %s\n", hclQuote(auditReason))
 	}
 	b.WriteString("}\n")
 	return b.String()

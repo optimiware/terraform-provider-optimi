@@ -392,6 +392,23 @@ func TestAddAPIErrorDiagnostic(t *testing.T) {
 		}
 	})
 
+	t.Run("stale_invitation APIError adds conflict guidance", func(t *testing.T) {
+		t.Parallel()
+		var diags diag.Diagnostics
+		apiErr := &client.APIError{
+			StatusCode: http.StatusConflict,
+			Code:       "stale_invitation",
+			Detail:     "expectedGeneration 1 does not match current generation 2",
+		}
+		addAPIErrorDiagnostic(&diags, "Unable to edit invitation", apiErr)
+		detail := diags[0].Detail()
+		for _, sub := range []string{"409", "stale_invitation", "current generation 2. Refresh state"} {
+			if !strings.Contains(detail, sub) {
+				t.Errorf("Detail %q missing %q", detail, sub)
+			}
+		}
+	})
+
 	t.Run("role_builtin APIError adds immutability guidance", func(t *testing.T) {
 		t.Parallel()
 		var diags diag.Diagnostics
@@ -478,6 +495,42 @@ func TestStringSetHelpers(t *testing.T) {
 		want := []string{"billing:customer:read", "platform:admin:access", "tenancy:members:manage"}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+
+	t.Run("duplicate input strings are deduplicated cleanly", func(t *testing.T) {
+		t.Parallel()
+		original := []string{"b", "a", "b", "c", "a"}
+		snapshot := slices.Clone(original)
+
+		var diags diag.Diagnostics
+		set := sortedSliceToStringSet(ctx, original, &diags)
+		if diags.HasError() {
+			t.Fatalf("sortedSliceToStringSet diagnostics: %v", diags)
+		}
+		if !reflect.DeepEqual(original, snapshot) {
+			t.Fatalf("input slice was mutated: got %v, want %v", original, snapshot)
+		}
+		got := stringSetToSortedSlice(ctx, set, &diags)
+		if diags.HasError() {
+			t.Fatalf("stringSetToSortedSlice diagnostics: %v", diags)
+		}
+		want := []string{"a", "b", "c"}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	})
+
+	t.Run("known empty set produces non-nil empty slice", func(t *testing.T) {
+		t.Parallel()
+		var diags diag.Diagnostics
+		emptySet := sortedSliceToStringSet(ctx, []string{}, &diags)
+		got := stringSetToSortedSlice(ctx, emptySet, &diags)
+		if diags.HasError() {
+			t.Fatalf("unexpected diagnostics: %v", diags)
+		}
+		if got == nil || len(got) != 0 {
+			t.Fatalf("got %#v, want non-nil empty slice", got)
 		}
 	})
 }

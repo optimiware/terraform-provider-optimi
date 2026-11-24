@@ -29,9 +29,13 @@ func extractProviderData(providerData any, diags *diag.Diagnostics) *ProviderDat
 	data, ok := providerData.(*ProviderData)
 	if !ok || data == nil {
 		if diags != nil {
+			got := fmt.Sprintf("%T", providerData)
+			if ok && data == nil {
+				got = "nil *provider.ProviderData"
+			}
 			diags.AddError(
 				"Unexpected Provider Configure Data",
-				fmt.Sprintf("Expected *provider.ProviderData, got: %T. Please report this issue to the provider developers.", providerData),
+				fmt.Sprintf("Expected *provider.ProviderData, got: %s. Please report this issue to the provider developers.", got),
 			)
 		}
 		return nil
@@ -44,6 +48,9 @@ func extractProviderData(providerData any, diags *diag.Diagnostics) *ProviderDat
 // endpoints (sent in X-Optimi-Tenant). It prefers the trimmed attribute value
 // and falls back to the provider's DefaultTenantID. When both are empty, an
 // error diagnostic is appended (scoped to attrPath when non-empty).
+//
+// Intended for CRUD/Read operations; unknown attribute values are treated as
+// unset so Optional+Computed attributes fall back to the provider default.
 func resolveTenantID(attr types.String, data *ProviderData, attrPath path.Path, diags *diag.Diagnostics) string {
 	if v := resolveOptionalTenantID(attr, data); v != "" {
 		return v
@@ -128,7 +135,7 @@ func addAPIErrorDiagnostic(diags *diag.Diagnostics, summary string, err error) {
 	}
 
 	var apiErr *client.APIError
-	if !errors.As(err, &apiErr) {
+	if !errors.As(err, &apiErr) || apiErr == nil {
 		diags.AddError(summary, err.Error())
 		return
 	}
@@ -151,24 +158,33 @@ func addAPIErrorDiagnostic(diags *diag.Diagnostics, summary string, err error) {
 		detail = fmt.Sprintf("Optimi Platform API returned HTTP %d: %s", apiErr.StatusCode, msg)
 	}
 
+	appendSentence := func(base, extra string) string {
+		trimmed := strings.TrimRight(base, " \t\n\r")
+		if trimmed != "" && !strings.HasSuffix(trimmed, ".") && !strings.HasSuffix(trimmed, "!") && !strings.HasSuffix(trimmed, "?") {
+			trimmed += "."
+		}
+		return trimmed + " " + extra
+	}
+
 	switch {
 	case client.IsVersionConflict(apiErr):
-		detail += " Refresh state and retry the operation to resolve the concurrent modification."
+		detail = appendSentence(detail, "Refresh state and retry the operation to resolve the concurrent modification.")
 	case client.HasCode(apiErr, "role_builtin"):
-		detail += " Built-in roles are read-only and cannot be modified or deleted."
+		detail = appendSentence(detail, "Built-in roles are read-only and cannot be modified or deleted.")
 	}
 
 	diags.AddError(summary, detail)
 }
 
 // stringSetToSortedSlice extracts a types.Set of strings into a deterministically
-// sorted slice. Returns nil for null or unknown sets.
+// sorted slice. Returns nil for null or unknown sets, and a non-nil empty slice
+// for a known empty set.
 func stringSetToSortedSlice(ctx context.Context, set types.Set, diags *diag.Diagnostics) []string {
 	if set.IsNull() || set.IsUnknown() {
 		return nil
 	}
 
-	var values []string
+	values := make([]string, 0, len(set.Elements()))
 	d := set.ElementsAs(ctx, &values, false)
 	if diags != nil {
 		diags.Append(d...)
@@ -182,8 +198,8 @@ func stringSetToSortedSlice(ctx context.Context, set types.Set, diags *diag.Diag
 }
 
 // sortedSliceToStringSet converts values into a non-null types.Set of strings
-// sorted deterministically without mutating the input slice. Empty or nil
-// slices produce an empty (non-null) set of types.StringType.
+// sorted and deduplicated deterministically without mutating the input slice.
+// Empty or nil slices produce an empty (non-null) set of types.StringType.
 func sortedSliceToStringSet(ctx context.Context, values []string, diags *diag.Diagnostics) types.Set {
 	if len(values) == 0 {
 		set, d := types.SetValueFrom(ctx, types.StringType, []string{})
@@ -195,6 +211,7 @@ func sortedSliceToStringSet(ctx context.Context, values []string, diags *diag.Di
 
 	copied := slices.Clone(values)
 	slices.Sort(copied)
+	copied = slices.Compact(copied)
 
 	set, d := types.SetValueFrom(ctx, types.StringType, copied)
 	if diags != nil {
