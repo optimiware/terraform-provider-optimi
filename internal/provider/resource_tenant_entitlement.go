@@ -253,6 +253,25 @@ func (r *TenantEntitlementResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
+	enabledUnchanged := plan.Enabled.Equal(state.Enabled)
+	limitsUnchanged := plan.LimitsJSON.Equal(state.LimitsJSON)
+	if !limitsUnchanged && !plan.LimitsJSON.IsNull() && !plan.LimitsJSON.IsUnknown() && !state.LimitsJSON.IsNull() && !state.LimitsJSON.IsUnknown() {
+		eq, d := plan.LimitsJSON.StringSemanticEquals(ctx, state.LimitsJSON)
+		resp.Diagnostics.Append(d...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		limitsUnchanged = eq
+	}
+	if enabledUnchanged && limitsUnchanged && !state.IsOverride.IsNull() && state.IsOverride.ValueBool() {
+		// Only JSON formatting (whitespace or key order) changed in configuration.
+		newState := state
+		newState.TenantID = types.StringValue(tenantID)
+		newState.LimitsJSON = plan.LimitsJSON
+		resp.Diagnostics.Append(resp.State.Set(ctx, &newState)...)
+		return
+	}
+
 	enabled := plan.Enabled.ValueBool()
 	body := platformapi.PatchEntitlementRequest{
 		Enabled: &enabled,

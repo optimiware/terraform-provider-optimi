@@ -418,8 +418,8 @@ resource "optimi_tenant_subscription" "partial" {
 				ExpectError: regexp.MustCompile(`status_transition_denied`),
 			},
 			{
-				// Second apply should update the existing subscription stored in partial state
-				// rather than creating a second subscription.
+				// Second apply replaces the tainted partial-state subscription (cancelling
+				// the first subscription instead of leaving it orphaned) and converges status.
 				Config: providerCfg + `
 resource "optimi_tenant_subscription" "partial" {
   plan   = "business"
@@ -429,11 +429,20 @@ resource "optimi_tenant_subscription" "partial" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("optimi_tenant_subscription.partial", "tenant_id", tenantID),
 					resource.TestCheckResourceAttr("optimi_tenant_subscription.partial", "status", "paused"),
-					func(_ *terraform.State) error {
+					func(s *terraform.State) error {
+						currentID := s.RootModule().Resources["optimi_tenant_subscription.partial"].Primary.ID
 						mock.mu.Lock()
 						defer mock.mu.Unlock()
-						if mock.createCalls != 1 {
-							return fmt.Errorf("expected partial state to prevent duplicate create: createCalls = %d, want 1", mock.createCalls)
+						const firstID = "22222222-2222-2222-2222-000000000001"
+						first, ok := mock.subsByTenant[tenantID][firstID]
+						if !ok {
+							return fmt.Errorf("expected partially created subscription %q in mock store", firstID)
+						}
+						if first.Status != platformapi.SubscriptionStatusCancelled {
+							return fmt.Errorf("expected partially created subscription %q to be cancelled during taint replacement, got %q", firstID, first.Status)
+						}
+						if currentID == firstID {
+							return fmt.Errorf("expected new subscription ID after taint replacement, still %q", currentID)
 						}
 						return nil
 					},
