@@ -198,6 +198,7 @@ func (p *OptimiProvider) Resources(_ context.Context) []func() resource.Resource
 	// Keep resource constructors sorted alphabetically by Terraform type name
 	// so parallel PRs merge cleanly.
 	return []func() resource.Resource{
+		NewPlatformUserAccessResource,
 		NewRoleResource,
 		NewTenantResource,
 	}
@@ -209,6 +210,7 @@ func (p *OptimiProvider) DataSources(_ context.Context) []func() datasource.Data
 	return []func() datasource.DataSource{
 		NewCurrentUserDataSource,
 		NewFeaturesDataSource,
+		NewPlatformUserDataSource,
 		NewRolesDataSource,
 		NewScopesDataSource,
 		NewTenantDataSource,
