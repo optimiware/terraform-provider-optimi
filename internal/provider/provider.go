@@ -199,6 +199,7 @@ func (p *OptimiProvider) Resources(_ context.Context) []func() resource.Resource
 	// so parallel PRs merge cleanly.
 	return []func() resource.Resource{
 		NewRoleResource,
+		NewTenantResource,
 	}
 }
 
@@ -210,6 +211,8 @@ func (p *OptimiProvider) DataSources(_ context.Context) []func() datasource.Data
 		NewFeaturesDataSource,
 		NewRolesDataSource,
 		NewScopesDataSource,
+		NewTenantDataSource,
+		NewTenantsDataSource,
 	}
 }
 
