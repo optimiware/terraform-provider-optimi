@@ -25,6 +25,16 @@ jobs:
       - name: Check generated OpenAPI client is up to date
         run: go generate ./... && git diff --exit-code -- internal/platformapi/
 
+      - name: Check generated documentation is up to date
+        run: |
+          make docs
+          git diff --exit-code -- docs/
+          if [[ -n "$(git status --porcelain -- docs/)" ]]; then
+            echo "Untracked or modified files in docs/:"
+            git status --short -- docs/
+            exit 1
+          fi
+
       - name: Check gofmt
         run: make fmt-check
 
