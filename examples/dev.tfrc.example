@@ -1,0 +1,11 @@
+# Copy this file to .local/dev.tfrc (gitignored), update the absolute path to
+# this repository's dist/ directory, and run:
+#   TF_CLI_CONFIG_FILE="$(pwd)/.local/dev.tfrc" tofu -chdir=examples/provider plan
+
+provider_installation {
+  dev_overrides {
+    "registry.opentofu.org/optimiware/optimi" = "/ABSOLUTE/PATH/TO/terraform-provider-optimi/dist"
+  }
+
+  direct {}
+}

@@ -1,0 +1,17 @@
+.work/
+.local/
+bin/
+dist/
+coverage.out
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+.terraform/
+.terraform.lock.hcl
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+terraform-provider-optimi

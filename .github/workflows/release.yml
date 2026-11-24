@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Release Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Validate release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            printf 'error: invalid release tag %q (expected vMAJOR.MINOR.PATCH[-prerelease])\n' "${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+
+      - name: Run tests
+        run: make test
+
+      - name: Build release archives
+        run: |
+          set -euo pipefail
+          VERSION_TAG="${GITHUB_REF_NAME:-dev}"
+          ARTIFACT_VERSION="${VERSION_TAG#v}"
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            BIN_NAME="terraform-provider-optimi_v${ARTIFACT_VERSION}"
+            ARCHIVE="dist/terraform-provider-optimi_${ARTIFACT_VERSION}_${GOOS}_${GOARCH}.zip"
+            TMPDIR="$(mktemp -d)"
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build \
+              -trimpath \
+              -ldflags "-s -w -X main.version=${ARTIFACT_VERSION}" \
+              -o "${TMPDIR}/${BIN_NAME}" .
+            (cd "${TMPDIR}" && zip -q "${GITHUB_WORKSPACE}/${ARCHIVE}" "${BIN_NAME}")
+            rm -rf "${TMPDIR}"
+          done
+          cp terraform-registry-manifest.json "dist/terraform-provider-optimi_${ARTIFACT_VERSION}_manifest.json"
+          (cd dist && sha256sum *.zip *_manifest.json > "terraform-provider-optimi_${ARTIFACT_VERSION}_SHA256SUMS")
+          cat "dist/terraform-provider-optimi_${ARTIFACT_VERSION}_SHA256SUMS"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ARTIFACT_VERSION="${TAG#v}"
+          (cd dist && sha256sum -c "terraform-provider-optimi_${ARTIFACT_VERSION}_SHA256SUMS")
+          gh release create "${TAG}" --verify-tag --generate-notes dist/*
