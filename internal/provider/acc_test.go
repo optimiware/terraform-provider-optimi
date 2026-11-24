@@ -4,11 +4,26 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+const (
+	// envAccInvitations opts into live invitation acceptance tests. Optimi Platform
+	// fails closed with 503 invitations_unavailable unless runtime settings
+	// (notifications/email, platform/urls) and the invitations/token-key secret
+	// are configured on the target stack.
+	envAccInvitations = "OPTIMI_ACC_INVITATIONS"
+
+	// invitationEditCooldownBuffer exceeds Platform's 60s invitations.ResendCooldown
+	// so live PATCH /v1/invitations/{invitationId} steps do not hit 429 resend_cooldown.
+	invitationEditCooldownBuffer = 62 * time.Second
 )
 
 func testAccUniqueSuffix(t *testing.T) string {
@@ -219,13 +234,11 @@ resource "optimi_role" "staff" {
 	})
 }
 
-func TestAccTenantEntitlementAndInvitationWorkflow(t *testing.T) {
+func TestAccTenantAndEntitlementLifecycle(t *testing.T) {
 	suffix := testAccUniqueSuffix(t)
 	tenantSlug := "tf-acc-" + suffix
 	initialDisplayName := "TF Acc Tenant " + suffix
 	updatedDisplayName := "TF Acc Tenant Updated " + suffix
-	initialEmail := fmt.Sprintf("tf-acc-1-%s@example.invalid", suffix)
-	updatedEmail := fmt.Sprintf("tf-acc-2-%s@example.invalid", suffix)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -260,13 +273,7 @@ resource "optimi_tenant_entitlement" "exports" {
     retention_days    = 7
   })
 }
-
-resource "optimi_invitation" "member" {
-  tenant_id = optimi_tenant.test.id
-  email     = %q
-  roles     = ["customer-viewer"]
-}
-`, tenantSlug, initialDisplayName, initialEmail),
+`, tenantSlug, initialDisplayName),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet("optimi_tenant.test", "id"),
 					resource.TestCheckResourceAttr("optimi_tenant.test", "slug", tenantSlug),
@@ -282,83 +289,8 @@ resource "optimi_invitation" "member" {
 					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "name", "exports"),
 					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "enabled", "true"),
 					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "is_override", "true"),
-					resource.TestCheckResourceAttrSet("optimi_invitation.member", "id"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "email", initialEmail),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "status", "pending"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "generation", "1"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "roles.#", "1"),
-					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-viewer"),
 				),
 			},
-			{
-				Config: fmt.Sprintf(`
-provider "optimi" {}
-
-resource "optimi_tenant" "test" {
-  slug                   = %q
-  display_name           = %q
-  kind                   = "customer"
-  plan                   = "business"
-  active                 = true
-  archive_retention_days = 21
-  deactivate_on_destroy  = true
-}
-
-resource "optimi_tenant_entitlement" "exports" {
-  tenant_id = optimi_tenant.test.id
-  name      = "exports"
-  enabled   = true
-  limits_json = jsonencode({
-    exports_per_month = 300
-    rows_per_export   = 2000000
-    bytes_per_export  = 2147483648
-    retention_days    = 14
-  })
-}
-
-resource "optimi_invitation" "member" {
-  tenant_id = optimi_tenant.test.id
-  email     = %q
-  roles     = ["customer-admin", "customer-viewer"]
-}
-`, tenantSlug, updatedDisplayName, updatedEmail),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("optimi_tenant.test", "display_name", updatedDisplayName),
-					resource.TestCheckResourceAttr("optimi_tenant.test", "archive_retention_days", "21"),
-					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "enabled", "true"),
-					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "is_override", "true"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "email", updatedEmail),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "status", "pending"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "generation", "2"),
-					resource.TestCheckResourceAttr("optimi_invitation.member", "roles.#", "2"),
-					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-admin"),
-					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-viewer"),
-				),
-			},
-			{
-				ResourceName:            "optimi_tenant.test",
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"plan"},
-			},
-			{
-				ResourceName:      "optimi_tenant_entitlement.exports",
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-			{
-				ResourceName:      "optimi_invitation.member",
-				ImportState:       true,
-				ImportStateVerify: true,
-				ImportStateIdFunc: func(s *terraform.State) (string, error) {
-					rs, ok := s.RootModule().Resources["optimi_invitation.member"]
-					if !ok {
-						return "", fmt.Errorf("resource optimi_invitation.member not found in state")
-					}
-					return formatCompositeID(rs.Primary.Attributes["tenant_id"], rs.Primary.ID), nil
-				},
-			},
-			// Explicitly revoke the invitation while keeping the tenant active before final teardown.
 			{
 				Config: fmt.Sprintf(`
 provider "optimi" {}
@@ -386,9 +318,152 @@ resource "optimi_tenant_entitlement" "exports" {
 }
 `, tenantSlug, updatedDisplayName),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("optimi_tenant.test", "active", "true"),
+					resource.TestCheckResourceAttr("optimi_tenant.test", "display_name", updatedDisplayName),
+					resource.TestCheckResourceAttr("optimi_tenant.test", "archive_retention_days", "21"),
+					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "enabled", "true"),
 					resource.TestCheckResourceAttr("optimi_tenant_entitlement.exports", "is_override", "true"),
 				),
+			},
+			{
+				ResourceName:            "optimi_tenant.test",
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"plan"},
+			},
+			{
+				ResourceName:      "optimi_tenant_entitlement.exports",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccInvitationLifecycle(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) != "" && strings.TrimSpace(os.Getenv(envAccInvitations)) != "1" {
+		t.Skipf("set %s=1 on a Platform stack with notifications/email, platform/urls, and invitations/token-key configured to run invitation acceptance tests", envAccInvitations)
+	}
+
+	suffix := testAccUniqueSuffix(t)
+	tenantSlug := "tf-acc-inv-" + suffix
+	displayName := "TF Acc Invitation Tenant " + suffix
+	initialEmail := fmt.Sprintf("tf-acc-1-%s@example.invalid", suffix)
+	updatedEmail := fmt.Sprintf("tf-acc-2-%s@example.invalid", suffix)
+
+	var issuedAt time.Time
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testProtoV6ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+provider "optimi" {}
+
+resource "optimi_tenant" "test" {
+  slug                  = %q
+  display_name          = %q
+  kind                  = "customer"
+  plan                  = "business"
+  deactivate_on_destroy = true
+}
+
+resource "optimi_invitation" "member" {
+  tenant_id = optimi_tenant.test.id
+  email     = %q
+  roles     = ["customer-viewer"]
+}
+`, tenantSlug, displayName, initialEmail),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet("optimi_invitation.member", "id"),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "email", initialEmail),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "status", "pending"),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "generation", "1"),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "roles.#", "1"),
+					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-viewer"),
+					func(s *terraform.State) error {
+						issuedAt = time.Now()
+						if rs, ok := s.RootModule().Resources["optimi_invitation.member"]; ok {
+							if raw := rs.Primary.Attributes["issued_at"]; raw != "" {
+								if parsed, err := time.Parse(time.RFC3339, raw); err == nil {
+									issuedAt = parsed
+								}
+							}
+						}
+						return nil
+					},
+				),
+			},
+			{
+				PreConfig: func() {
+					// Platform enforces a 60s resend cooldown between issuing invitation links
+					// (returning 429 resend_cooldown on PATCH /v1/invitations/{id} within the window).
+					if issuedAt.IsZero() {
+						return
+					}
+					wait := time.Until(issuedAt.Add(invitationEditCooldownBuffer))
+					if wait <= 0 {
+						return
+					}
+					timer := time.NewTimer(wait)
+					defer timer.Stop()
+					select {
+					case <-timer.C:
+					case <-t.Context().Done():
+					}
+				},
+				Config: fmt.Sprintf(`
+provider "optimi" {}
+
+resource "optimi_tenant" "test" {
+  slug                  = %q
+  display_name          = %q
+  kind                  = "customer"
+  plan                  = "business"
+  deactivate_on_destroy = true
+}
+
+resource "optimi_invitation" "member" {
+  tenant_id = optimi_tenant.test.id
+  email     = %q
+  roles     = ["customer-admin", "customer-viewer"]
+}
+`, tenantSlug, displayName, updatedEmail),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("optimi_invitation.member", "email", updatedEmail),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "status", "pending"),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "generation", "2"),
+					resource.TestCheckResourceAttr("optimi_invitation.member", "roles.#", "2"),
+					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-admin"),
+					resource.TestCheckTypeSetElemAttr("optimi_invitation.member", "roles.*", "customer-viewer"),
+				),
+			},
+			{
+				ResourceName:      "optimi_invitation.member",
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					rs, ok := s.RootModule().Resources["optimi_invitation.member"]
+					if !ok {
+						return "", fmt.Errorf("resource optimi_invitation.member not found in state")
+					}
+					return formatCompositeID(rs.Primary.Attributes["tenant_id"], rs.Primary.ID), nil
+				},
+			},
+			// Explicitly revoke the invitation while keeping the tenant active before final teardown.
+			{
+				Config: fmt.Sprintf(`
+provider "optimi" {}
+
+resource "optimi_tenant" "test" {
+  slug                  = %q
+  display_name          = %q
+  kind                  = "customer"
+  plan                  = "business"
+  deactivate_on_destroy = true
+}
+`, tenantSlug, displayName),
+				Check: resource.TestCheckResourceAttr("optimi_tenant.test", "active", "true"),
 			},
 		},
 	})

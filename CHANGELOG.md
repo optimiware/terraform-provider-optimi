@@ -12,7 +12,7 @@ Initial release of the Optimi Platform (MYO) OpenTofu / Terraform provider built
 
 - **Provider & OpenAPI Client:**
   - Typed Go HTTP client generated from the pinned Optimi Platform OpenAPI specification (`api/openapi.yaml` -> `internal/platformapi/` via `go tool oapi-codegen`).
-  - Stdlib `net/http` client wrapper (`internal/client/`) enforcing HTTPS-only transport (with plain HTTP restricted to loopback hosts), redirect blocking (`http.ErrUseLastResponse`), strict `X-Optimi-Tenant` header scoping, RFC 7807 `application/problem+json` error decoding, and retry/idempotency support.
+  - Stdlib `net/http` client wrapper (`internal/client/`) enforcing HTTPS-only transport (with plain HTTP restricted to loopback hosts), redirect blocking (`http.ErrUseLastResponse`), strict `X-Optimi-Tenant` header scoping, RFC 7807 `application/problem+json` error decoding, and idempotency key support.
   - Provider configuration with environment variable fallbacks (`OPTIMI_ENDPOINT`, `OPTIMI_TOKEN`, `OPTIMI_TENANT_ID`, `OPTIMI_AUDIT_REASON`).
 - **Managed Resources (10):**
   - `optimi_tenant` — Provision and update customer or operator tenants with explicit `deactivate_on_destroy` lifecycle control.

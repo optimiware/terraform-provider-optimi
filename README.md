@@ -138,13 +138,14 @@ The acceptance test suite (`internal/provider/acc_test.go`) is gated behind `TF_
    scripts/qa/up.sh
    ```
    When ready, the dashboard API listens on `http://127.0.0.1:18080` and OAuthSonas listens on `http://127.0.0.1:8181`.
-2. Obtain a short-lived synthetic bearer token for the `platform-admin` QA persona (for example by signing in via `http://127.0.0.1:18080` -> **Continue with single sign-on** -> `platform-admin`, or via `optictl auth login` against `http://127.0.0.1:18080`, or via OAuthSonas PKCE with `client_id=dashboard` and `audience=https://api.optimicdn.test`). Never commit tokens to Git.
+2. Obtain a short-lived synthetic bearer token for the `platform-admin` QA persona (for example by signing in via `http://127.0.0.1:18080` -> **Continue with single sign-on** -> `platform-admin`, via `optictl auth login --api-url http://127.0.0.1:18080`, or via OAuthSonas PKCE with `client_id=dashboard` and `audience=https://api.optimicdn.test`). Never commit tokens to Git.
 3. Export the endpoint and bearer token in your shell and run `make testacc`:
    ```bash
    export OPTIMI_ENDPOINT="http://127.0.0.1:18080"
    export OPTIMI_TOKEN="<platform-admin-qa-access-token>"
    make testacc
    ```
+   To also run `TestAccInvitationLifecycle`, first configure Platform's invitation prerequisites on the QA stack (`notifications/email` enabled with a registered provider and sender, `platform/urls` with a `dashboard` URL, and the encrypted `invitations/token-key` secret of at least 32 bytes), then run with `OPTIMI_ACC_INVITATIONS=1 make testacc` (note that the invitation edit step waits out Platform's 60-second `ResendCooldown`).
 4. Tear down the local QA stack when finished:
    ```bash
    cd ../platform

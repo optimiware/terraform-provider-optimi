@@ -42,7 +42,7 @@ Any client code, resource, or data source MUST preserve these Optimi Platform in
 5. **Optimistic concurrency and audit reasons:**
    - Endpoints requiring an audit `reason` (3–500 characters, e.g. role mutations and platform user patches) must send either a resource-level `audit_reason` or the provider's configured `audit_reason`.
    - Endpoints guarded by optimistic concurrency (`expectedVersion` on `PUT /v1/roles/{name}` and `PATCH /v1/platform/users/{userId}`, `expectedGeneration` on invitation edits) must pass the current version/generation read from the server and report `409 version_conflict` / `stale_invitation` clearly.
-6. **Non-destructive tenant lifecycle:** Platform exposes no `DELETE /v1/tenants/{tenantId}` route. Document and implement tenant destruction semantics explicitly (deactivating via `PATCH /v1/tenants/{tenantId}` with `active: false` vs removing from state) before shipping `optimi_tenant`.
+6. **Non-destructive tenant lifecycle:** Platform exposes no `DELETE /v1/tenants/{tenantId}` route. `optimi_tenant` controls destroy behavior explicitly via `deactivate_on_destroy` (default `true`: deactivates via `PATCH /v1/tenants/{tenantId}` with `active: false`; when `false`: removes from state only and emits a warning diagnostic).
 
 ## Commands And Implementation Gates
 
