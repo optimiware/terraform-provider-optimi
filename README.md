@@ -41,6 +41,8 @@ Full schema, usage examples, and import commands are generated in [`docs/`](docs
 
 | Resource | Scope | Description |
 | --- | --- | --- |
+| [`optimi_host`](docs/resources/host.md) | Tenant-scoped | Register or update a hostname inventory row (`/v1/hosts`); the hostname is immutable. |
+| [`optimi_hostname_provider`](docs/resources/hostname_provider.md) | Tenant-scoped | Route a registered hostname to a provider account and optional zone (`/v1/hostname-providers`). |
 | [`optimi_tenant`](docs/resources/tenant.md) | Installation-wide | Provision and update customer or operator tenants (`deactivate_on_destroy` controls destroy behavior). |
 | [`optimi_tenant_subscription`](docs/resources/tenant_subscription.md) | Tenant-scoped | Manage tenant edition subscriptions (`cancel_on_destroy` controls destroy behavior). |
 | [`optimi_tenant_entitlement`](docs/resources/tenant_entitlement.md) | Tenant-scoped | Manage per-tenant feature entitlement overrides and JSON limits (resets to `inherit` on destroy). |

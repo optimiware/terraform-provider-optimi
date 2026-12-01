@@ -41,6 +41,14 @@ jobs:
       - name: Run go vet
         run: make vet
 
+      # terraform-plugin-testing runs the OpenTofu CLI for every resource test.
+      # Without a local binary it downloads Terraform and queries the registry per
+      # test, which pushes the suite past its 10-minute default timeout.
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.x
+
       - name: Run unit tests
         run: make test
 

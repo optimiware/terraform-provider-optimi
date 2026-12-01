@@ -23,6 +23,15 @@ output-options:
     - patchSubscription
     - listEntitlements
     - patchEntitlement
+    # Hosts & CDN bindings
+    - listHosts
+    - createHost
+    - getHost
+    - patchHost
+    - deleteHost
+    - listHostnameProviders
+    - upsertHostnameProvider
+    - deleteHostnameProvider
     # RBAC roles & scopes
     - listScopes
     - listRoles
