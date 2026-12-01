@@ -198,6 +198,8 @@ func (p *OptimiProvider) Resources(_ context.Context) []func() resource.Resource
 	// Keep resource constructors sorted alphabetically by Terraform type name
 	// so parallel PRs merge cleanly.
 	return []func() resource.Resource{
+		NewHostResource,
+		NewHostnameProviderResource,
 		NewInvitationResource,
 		NewMemberResource,
 		NewMemberFeatureResource,
