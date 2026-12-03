@@ -206,6 +206,8 @@ func (p *OptimiProvider) Resources(_ context.Context) []func() resource.Resource
 		NewMemberRoleResource,
 		NewPlatformInvitationResource,
 		NewPlatformUserAccessResource,
+		NewProviderAccountResource,
+		NewProviderZoneResource,
 		NewRoleResource,
 		NewTenantResource,
 		NewTenantEntitlementResource,

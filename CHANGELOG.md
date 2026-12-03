@@ -4,7 +4,18 @@ All notable changes to `terraform-provider-optimi` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - Unreleased
+## [0.2.0] - Unreleased
+
+### Added
+
+- `optimi_provider_account` — link a tenant provider account and manage `active`, with import.
+- `optimi_provider_zone` — manage a provider zone or service scope of an account (`zone_name`, `active`), with import.
+
+### Deprecated
+
+- `optimi_host` and `optimi_hostname_provider` — hostnames are runtime inventory, not Terraform configuration. Use `optimi_provider_account` and `optimi_provider_zone`.
+
+## [0.1.0] - 2026-12-02
 
 Initial release of the Optimi Platform (MYO) OpenTofu / Terraform provider built on `terraform-plugin-framework` (Protocol v6).
 
