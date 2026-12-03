@@ -56,6 +56,7 @@ func (r *HostnameProviderResource) Metadata(_ context.Context, req resource.Meta
 
 func (r *HostnameProviderResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		DeprecationMessage:  "Hostnames are runtime inventory, not Terraform configuration (ADR 0003). Use optimi_provider_account and optimi_provider_zone.",
 		MarkdownDescription: "Manages a hostname-to-provider routing binding (`/v1/hostname-providers`), for example a Cloudflare zone serving a hostname. The binding is an upsert keyed by hostname and provider account; `provider_zone_id` and `active` are updateable. Tenant-scoped resource that requires `X-Optimi-Tenant`. Import with `<tenant_id>/<binding_id>` or a bare binding UUID when the provider has a default `tenant_id`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

@@ -55,6 +55,7 @@ func (r *HostResource) Metadata(_ context.Context, req resource.MetadataRequest,
 
 func (r *HostResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		DeprecationMessage:  "Hostnames are runtime inventory, not Terraform configuration (ADR 0003). Use optimi_provider_account and optimi_provider_zone.",
 		MarkdownDescription: "Manages a tenant hostname inventory row (`/v1/hosts`). The hostname is immutable in Optimi Platform; only `active` can be updated. Tenant-scoped resource that requires `X-Optimi-Tenant`. Import with `<tenant_id>/<host_id>` or a bare host UUID when the provider has a default `tenant_id`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

@@ -23,6 +23,17 @@ output-options:
     - patchSubscription
     - listEntitlements
     - patchEntitlement
+    # Provider accounts & zones
+    - listProviderAccounts
+    - createProviderAccount
+    - getProviderAccount
+    - patchProviderAccount
+    - deleteProviderAccount
+    - listAllProviderZones
+    - listProviderZones
+    - createProviderZone
+    - patchProviderZone
+    - deleteProviderZone
     # Hosts & CDN bindings
     - listHosts
     - createHost

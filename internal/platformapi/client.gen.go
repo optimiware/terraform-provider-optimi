@@ -261,6 +261,24 @@ func (e PatchSubscriptionRequestStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProviderCredentialArea.
+const (
+	ProviderCredentialAreaCerts ProviderCredentialArea = "certs"
+	ProviderCredentialAreaPurge ProviderCredentialArea = "purge"
+)
+
+// Valid indicates whether the value is a known member of the ProviderCredentialArea enum.
+func (e ProviderCredentialArea) Valid() bool {
+	switch e {
+	case ProviderCredentialAreaCerts:
+		return true
+	case ProviderCredentialAreaPurge:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RoleKind.
 const (
 	RoleKindCustomer RoleKind = "customer"
@@ -482,6 +500,18 @@ type CreatePlatformInvitationRequest struct {
 
 	// TenantId Target organization. Its stored kind determines the offered role family.
 	TenantId string `json:"tenantId"`
+}
+
+// CreateProviderAccountRequest defines model for CreateProviderAccountRequest.
+type CreateProviderAccountRequest struct {
+	ExternalAccountId string `json:"externalAccountId"`
+	ProviderId        string `json:"providerId"`
+}
+
+// CreateProviderZoneRequest defines model for CreateProviderZoneRequest.
+type CreateProviderZoneRequest struct {
+	ExternalZoneId string  `json:"externalZoneId"`
+	ZoneName       *string `json:"zoneName,omitempty"`
 }
 
 // CreateRoleRequest defines model for CreateRoleRequest.
@@ -811,6 +841,17 @@ type PatchPlatformUserRequest struct {
 	StaffTenantIds *[]string `json:"staffTenantIds,omitempty"`
 }
 
+// PatchProviderAccountRequest defines model for PatchProviderAccountRequest.
+type PatchProviderAccountRequest struct {
+	Active *bool `json:"active,omitempty"`
+}
+
+// PatchProviderZoneRequest defines model for PatchProviderZoneRequest.
+type PatchProviderZoneRequest struct {
+	Active   *bool   `json:"active,omitempty"`
+	ZoneName *string `json:"zoneName,omitempty"`
+}
+
 // PatchSubscriptionRequest defines model for PatchSubscriptionRequest.
 type PatchSubscriptionRequest struct {
 	Status *PatchSubscriptionRequestStatus `json:"status,omitempty"`
@@ -931,6 +972,50 @@ type Problem struct {
 	Status int     `json:"status"`
 	Title  string  `json:"title"`
 	Type   string  `json:"type"`
+}
+
+// ProviderAccount defines model for ProviderAccount.
+type ProviderAccount struct {
+	Active bool `json:"active"`
+
+	// ConfiguredCredentialAreas Capability areas with a stored credential. Metadata only; values are never returned.
+	ConfiguredCredentialAreas *[]ProviderCredentialArea `json:"configuredCredentialAreas,omitempty"`
+	CreatedAt                 *time.Time                `json:"createdAt,omitempty"`
+	CredentialsUnavailable    *bool                     `json:"credentialsUnavailable,omitempty"`
+	ExternalAccountId         string                    `json:"externalAccountId"`
+
+	// HostnameCount Distinct hostnames routed through this account.
+	HostnameCount *int   `json:"hostnameCount,omitempty"`
+	Id            string `json:"id"`
+	ProviderId    string `json:"providerId"`
+}
+
+// ProviderAccountPage defines model for ProviderAccountPage.
+type ProviderAccountPage struct {
+	Items      []ProviderAccount `json:"items"`
+	NextCursor *string           `json:"nextCursor,omitempty"`
+}
+
+// ProviderCredentialArea defines model for ProviderCredentialArea.
+type ProviderCredentialArea string
+
+// ProviderZone defines model for ProviderZone.
+type ProviderZone struct {
+	Active              bool    `json:"active"`
+	ExternalAccountId   *string `json:"externalAccountId,omitempty"`
+	ExternalZoneId      string  `json:"externalZoneId"`
+	HostnameCount       *int    `json:"hostnameCount,omitempty"`
+	Id                  string  `json:"id"`
+	ProviderAccountId   string  `json:"providerAccountId"`
+	ProviderCode        *string `json:"providerCode,omitempty"`
+	ProviderDisplayName *string `json:"providerDisplayName,omitempty"`
+	ProviderId          *string `json:"providerId,omitempty"`
+	ZoneName            *string `json:"zoneName,omitempty"`
+}
+
+// ProviderZonePage defines model for ProviderZonePage.
+type ProviderZonePage struct {
+	Items []ProviderZone `json:"items"`
 }
 
 // PutMemberFeatureRequest defines model for PutMemberFeatureRequest.
@@ -1076,6 +1161,9 @@ type UserPreferences struct {
 // UserPreferencesTheme Preferred color scheme.
 type UserPreferencesTheme string
 
+// AccountID defines model for AccountID.
+type AccountID = string
+
 // BindingID defines model for BindingID.
 type BindingID = string
 
@@ -1123,6 +1211,9 @@ type TenantID = string
 
 // TenantSelection defines model for TenantSelection.
 type TenantSelection = string
+
+// ZoneID defines model for ZoneID.
+type ZoneID = string
 
 // ListEntitlementsParams defines parameters for ListEntitlements.
 type ListEntitlementsParams struct {
@@ -1385,6 +1476,88 @@ type ListPlatformUsersParamsAccess string
 // ListPlatformUsersParamsStatus defines parameters for ListPlatformUsers.
 type ListPlatformUsersParamsStatus string
 
+// ListProviderAccountsParams defines parameters for ListProviderAccounts.
+type ListProviderAccountsParams struct {
+	// Cursor Opaque pagination cursor.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// CreateProviderAccountParams defines parameters for CreateProviderAccount.
+type CreateProviderAccountParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteProviderAccountParams defines parameters for DeleteProviderAccount.
+type DeleteProviderAccountParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetProviderAccountParams defines parameters for GetProviderAccount.
+type GetProviderAccountParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// PatchProviderAccountParams defines parameters for PatchProviderAccount.
+type PatchProviderAccountParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListProviderZonesParams defines parameters for ListProviderZones.
+type ListProviderZonesParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// CreateProviderZoneParams defines parameters for CreateProviderZone.
+type CreateProviderZoneParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListAllProviderZonesParams defines parameters for ListAllProviderZones.
+type ListAllProviderZonesParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// DeleteProviderZoneParams defines parameters for DeleteProviderZone.
+type DeleteProviderZoneParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// PatchProviderZoneParams defines parameters for PatchProviderZone.
+type PatchProviderZoneParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // DeleteRoleParams defines parameters for DeleteRole.
 type DeleteRoleParams struct {
 	// Reason Audit reason for deleting the role.
@@ -1474,6 +1647,18 @@ type ResendPlatformInvitationJSONRequestBody = ResendInvitationRequest
 
 // PatchPlatformUserJSONRequestBody defines body for PatchPlatformUser for application/json ContentType.
 type PatchPlatformUserJSONRequestBody = PatchPlatformUserRequest
+
+// CreateProviderAccountJSONRequestBody defines body for CreateProviderAccount for application/json ContentType.
+type CreateProviderAccountJSONRequestBody = CreateProviderAccountRequest
+
+// PatchProviderAccountJSONRequestBody defines body for PatchProviderAccount for application/json ContentType.
+type PatchProviderAccountJSONRequestBody = PatchProviderAccountRequest
+
+// CreateProviderZoneJSONRequestBody defines body for CreateProviderZone for application/json ContentType.
+type CreateProviderZoneJSONRequestBody = CreateProviderZoneRequest
+
+// PatchProviderZoneJSONRequestBody defines body for PatchProviderZone for application/json ContentType.
+type PatchProviderZoneJSONRequestBody = PatchProviderZoneRequest
 
 // CreateRoleJSONRequestBody defines body for CreateRole for application/json ContentType.
 type CreateRoleJSONRequestBody = CreateRoleRequest
@@ -1937,6 +2122,104 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /platform/users/{userId} (the `PatchPlatformUser` operationId).
 	PatchPlatformUser(ctx context.Context, userId PlatformUserID, body PatchPlatformUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProviderAccounts List provider accounts
+	//
+	// Corresponds with GET /provider-accounts (the `ListProviderAccounts` operationId).
+	ListProviderAccounts(ctx context.Context, params *ListProviderAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProviderAccountWithBody Create provider account
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+	CreateProviderAccountWithBody(ctx context.Context, params *CreateProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProviderAccount Create provider account
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+	CreateProviderAccount(ctx context.Context, params *CreateProviderAccountParams, body CreateProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteProviderAccount Delete provider account
+	//
+	// Corresponds with DELETE /provider-accounts/{accountId} (the `DeleteProviderAccount` operationId).
+	DeleteProviderAccount(ctx context.Context, accountId AccountID, params *DeleteProviderAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetProviderAccount Get provider account
+	//
+	// Corresponds with GET /provider-accounts/{accountId} (the `GetProviderAccount` operationId).
+	GetProviderAccount(ctx context.Context, accountId AccountID, params *GetProviderAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProviderAccountWithBody Update provider account
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+	PatchProviderAccountWithBody(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProviderAccount Update provider account
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+	PatchProviderAccount(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, body PatchProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProviderZones List provider account zones
+	//
+	// Corresponds with GET /provider-accounts/{accountId}/zones (the `ListProviderZones` operationId).
+	ListProviderZones(ctx context.Context, accountId AccountID, params *ListProviderZonesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProviderZoneWithBody Create provider zone
+	//
+	// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+	CreateProviderZoneWithBody(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProviderZone Create provider zone
+	//
+	// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+	CreateProviderZone(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, body CreateProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAllProviderZones List tenant provider zones
+	//
+	// Lists every zone in the selected tenant with its provider, account and linked-hostname count.
+	//
+	// Corresponds with GET /provider-zones (the `ListAllProviderZones` operationId).
+	ListAllProviderZones(ctx context.Context, params *ListAllProviderZonesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteProviderZone Delete a provider zone
+	//
+	// Deletes a zone only when no hostname binding or log source references it.
+	//
+	// Corresponds with DELETE /provider-zones/{zoneId} (the `DeleteProviderZone` operationId).
+	DeleteProviderZone(ctx context.Context, zoneId ZoneID, params *DeleteProviderZoneParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProviderZoneWithBody Update a provider zone
+	//
+	// Updates the display name or active state. External zone identity, account and provider are immutable.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+	PatchProviderZoneWithBody(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchProviderZone Update a provider zone
+	//
+	// Updates the display name or active state. External zone identity, account and provider are immutable.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+	PatchProviderZone(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, body PatchProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListRoles Role catalog
 	//
@@ -2906,6 +3189,244 @@ func (c *Client) PatchPlatformUserWithBody(ctx context.Context, userId PlatformU
 // Corresponds with PATCH /platform/users/{userId} (the `PatchPlatformUser` operationId).
 func (c *Client) PatchPlatformUser(ctx context.Context, userId PlatformUserID, body PatchPlatformUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPatchPlatformUserRequest(c.Server, userId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProviderAccounts List provider accounts
+//
+// Corresponds with GET /provider-accounts (the `ListProviderAccounts` operationId).
+func (c *Client) ListProviderAccounts(ctx context.Context, params *ListProviderAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProviderAccountsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProviderAccountWithBody Create provider account
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+func (c *Client) CreateProviderAccountWithBody(ctx context.Context, params *CreateProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProviderAccountRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProviderAccount Create provider account
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+func (c *Client) CreateProviderAccount(ctx context.Context, params *CreateProviderAccountParams, body CreateProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProviderAccountRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteProviderAccount Delete provider account
+//
+// Corresponds with DELETE /provider-accounts/{accountId} (the `DeleteProviderAccount` operationId).
+func (c *Client) DeleteProviderAccount(ctx context.Context, accountId AccountID, params *DeleteProviderAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteProviderAccountRequest(c.Server, accountId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetProviderAccount Get provider account
+//
+// Corresponds with GET /provider-accounts/{accountId} (the `GetProviderAccount` operationId).
+func (c *Client) GetProviderAccount(ctx context.Context, accountId AccountID, params *GetProviderAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProviderAccountRequest(c.Server, accountId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProviderAccountWithBody Update provider account
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+func (c *Client) PatchProviderAccountWithBody(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProviderAccountRequestWithBody(c.Server, accountId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProviderAccount Update provider account
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+func (c *Client) PatchProviderAccount(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, body PatchProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProviderAccountRequest(c.Server, accountId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProviderZones List provider account zones
+//
+// Corresponds with GET /provider-accounts/{accountId}/zones (the `ListProviderZones` operationId).
+func (c *Client) ListProviderZones(ctx context.Context, accountId AccountID, params *ListProviderZonesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProviderZonesRequest(c.Server, accountId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProviderZoneWithBody Create provider zone
+//
+// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+func (c *Client) CreateProviderZoneWithBody(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProviderZoneRequestWithBody(c.Server, accountId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProviderZone Create provider zone
+//
+// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+func (c *Client) CreateProviderZone(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, body CreateProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProviderZoneRequest(c.Server, accountId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAllProviderZones List tenant provider zones
+//
+// Lists every zone in the selected tenant with its provider, account and linked-hostname count.
+//
+// Corresponds with GET /provider-zones (the `ListAllProviderZones` operationId).
+func (c *Client) ListAllProviderZones(ctx context.Context, params *ListAllProviderZonesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAllProviderZonesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteProviderZone Delete a provider zone
+//
+// Deletes a zone only when no hostname binding or log source references it.
+//
+// Corresponds with DELETE /provider-zones/{zoneId} (the `DeleteProviderZone` operationId).
+func (c *Client) DeleteProviderZone(ctx context.Context, zoneId ZoneID, params *DeleteProviderZoneParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteProviderZoneRequest(c.Server, zoneId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProviderZoneWithBody Update a provider zone
+//
+// Updates the display name or active state. External zone identity, account and provider are immutable.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+func (c *Client) PatchProviderZoneWithBody(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProviderZoneRequestWithBody(c.Server, zoneId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchProviderZone Update a provider zone
+//
+// Updates the display name or active state. External zone identity, account and provider are immutable.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+func (c *Client) PatchProviderZone(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, body PatchProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchProviderZoneRequest(c.Server, zoneId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5378,6 +5899,620 @@ func NewPatchPlatformUserRequestWithBody(server string, userId PlatformUserID, c
 	return req, nil
 }
 
+// NewListProviderAccountsRequest constructs an http.Request for the ListProviderAccounts method
+func NewListProviderAccountsRequest(server string, params *ListProviderAccountsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCreateProviderAccountRequest calls the generic CreateProviderAccount builder with application/json body
+func NewCreateProviderAccountRequest(server string, params *CreateProviderAccountParams, body CreateProviderAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateProviderAccountRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateProviderAccountRequestWithBody constructs an http.Request for the CreateProviderAccount method, with any body, and a specified content type
+func NewCreateProviderAccountRequestWithBody(server string, params *CreateProviderAccountParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteProviderAccountRequest constructs an http.Request for the DeleteProviderAccount method
+func NewDeleteProviderAccountRequest(server string, accountId AccountID, params *DeleteProviderAccountParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "accountId", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetProviderAccountRequest constructs an http.Request for the GetProviderAccount method
+func NewGetProviderAccountRequest(server string, accountId AccountID, params *GetProviderAccountParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "accountId", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewPatchProviderAccountRequest calls the generic PatchProviderAccount builder with application/json body
+func NewPatchProviderAccountRequest(server string, accountId AccountID, params *PatchProviderAccountParams, body PatchProviderAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchProviderAccountRequestWithBody(server, accountId, params, "application/json", bodyReader)
+}
+
+// NewPatchProviderAccountRequestWithBody constructs an http.Request for the PatchProviderAccount method, with any body, and a specified content type
+func NewPatchProviderAccountRequestWithBody(server string, accountId AccountID, params *PatchProviderAccountParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "accountId", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewListProviderZonesRequest constructs an http.Request for the ListProviderZones method
+func NewListProviderZonesRequest(server string, accountId AccountID, params *ListProviderZonesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "accountId", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts/%s/zones", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCreateProviderZoneRequest calls the generic CreateProviderZone builder with application/json body
+func NewCreateProviderZoneRequest(server string, accountId AccountID, params *CreateProviderZoneParams, body CreateProviderZoneJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateProviderZoneRequestWithBody(server, accountId, params, "application/json", bodyReader)
+}
+
+// NewCreateProviderZoneRequestWithBody constructs an http.Request for the CreateProviderZone method, with any body, and a specified content type
+func NewCreateProviderZoneRequestWithBody(server string, accountId AccountID, params *CreateProviderZoneParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "accountId", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-accounts/%s/zones", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewListAllProviderZonesRequest constructs an http.Request for the ListAllProviderZones method
+func NewListAllProviderZonesRequest(server string, params *ListAllProviderZonesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-zones")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteProviderZoneRequest constructs an http.Request for the DeleteProviderZone method
+func NewDeleteProviderZoneRequest(server string, zoneId ZoneID, params *DeleteProviderZoneParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "zoneId", zoneId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-zones/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewPatchProviderZoneRequest calls the generic PatchProviderZone builder with application/json body
+func NewPatchProviderZoneRequest(server string, zoneId ZoneID, params *PatchProviderZoneParams, body PatchProviderZoneJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchProviderZoneRequestWithBody(server, zoneId, params, "application/json", bodyReader)
+}
+
+// NewPatchProviderZoneRequestWithBody constructs an http.Request for the PatchProviderZone method, with any body, and a specified content type
+func NewPatchProviderZoneRequestWithBody(server string, zoneId ZoneID, params *PatchProviderZoneParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "zoneId", zoneId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/provider-zones/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewListRolesRequest constructs an http.Request for the ListRoles method
 func NewListRolesRequest(server string) (*http.Request, error) {
 	var err error
@@ -6410,6 +7545,116 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /platform/users/{userId} (the `PatchPlatformUser` operationId).
 	PatchPlatformUserWithResponse(ctx context.Context, userId PlatformUserID, body PatchPlatformUserJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchPlatformUserResponse, error)
+
+	// ListProviderAccountsWithResponse List provider accounts
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /provider-accounts (the `ListProviderAccounts` operationId).
+	ListProviderAccountsWithResponse(ctx context.Context, params *ListProviderAccountsParams, reqEditors ...RequestEditorFn) (*ListProviderAccountsResponse, error)
+
+	// CreateProviderAccountWithBodyWithResponse Create provider account
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+	CreateProviderAccountWithBodyWithResponse(ctx context.Context, params *CreateProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProviderAccountResponse, error)
+
+	// CreateProviderAccountWithResponse Create provider account
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+	CreateProviderAccountWithResponse(ctx context.Context, params *CreateProviderAccountParams, body CreateProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProviderAccountResponse, error)
+
+	// DeleteProviderAccountWithResponse Delete provider account
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /provider-accounts/{accountId} (the `DeleteProviderAccount` operationId).
+	DeleteProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *DeleteProviderAccountParams, reqEditors ...RequestEditorFn) (*DeleteProviderAccountResponse, error)
+
+	// GetProviderAccountWithResponse Get provider account
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /provider-accounts/{accountId} (the `GetProviderAccount` operationId).
+	GetProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *GetProviderAccountParams, reqEditors ...RequestEditorFn) (*GetProviderAccountResponse, error)
+
+	// PatchProviderAccountWithBodyWithResponse Update provider account
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+	PatchProviderAccountWithBodyWithResponse(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProviderAccountResponse, error)
+
+	// PatchProviderAccountWithResponse Update provider account
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+	PatchProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, body PatchProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProviderAccountResponse, error)
+
+	// ListProviderZonesWithResponse List provider account zones
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /provider-accounts/{accountId}/zones (the `ListProviderZones` operationId).
+	ListProviderZonesWithResponse(ctx context.Context, accountId AccountID, params *ListProviderZonesParams, reqEditors ...RequestEditorFn) (*ListProviderZonesResponse, error)
+
+	// CreateProviderZoneWithBodyWithResponse Create provider zone
+	//
+	// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+	CreateProviderZoneWithBodyWithResponse(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProviderZoneResponse, error)
+
+	// CreateProviderZoneWithResponse Create provider zone
+	//
+	// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+	CreateProviderZoneWithResponse(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, body CreateProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProviderZoneResponse, error)
+
+	// ListAllProviderZonesWithResponse List tenant provider zones
+	//
+	// Lists every zone in the selected tenant with its provider, account and linked-hostname count.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /provider-zones (the `ListAllProviderZones` operationId).
+	ListAllProviderZonesWithResponse(ctx context.Context, params *ListAllProviderZonesParams, reqEditors ...RequestEditorFn) (*ListAllProviderZonesResponse, error)
+
+	// DeleteProviderZoneWithResponse Delete a provider zone
+	//
+	// Deletes a zone only when no hostname binding or log source references it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /provider-zones/{zoneId} (the `DeleteProviderZone` operationId).
+	DeleteProviderZoneWithResponse(ctx context.Context, zoneId ZoneID, params *DeleteProviderZoneParams, reqEditors ...RequestEditorFn) (*DeleteProviderZoneResponse, error)
+
+	// PatchProviderZoneWithBodyWithResponse Update a provider zone
+	//
+	// Updates the display name or active state. External zone identity, account and provider are immutable.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+	PatchProviderZoneWithBodyWithResponse(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProviderZoneResponse, error)
+
+	// PatchProviderZoneWithResponse Update a provider zone
+	//
+	// Updates the display name or active state. External zone identity, account and provider are immutable.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+	PatchProviderZoneWithResponse(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, body PatchProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProviderZoneResponse, error)
 
 	// ListRolesWithResponse Role catalog
 	//
@@ -9011,6 +10256,717 @@ func (r PatchPlatformUserResponse) ContentType() string {
 	return ""
 }
 
+type ListProviderAccountsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderAccountPage
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProviderAccountsResponse) GetJSON200() *ProviderAccountPage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListProviderAccountsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListProviderAccountsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r ListProviderAccountsResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProviderAccountsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProviderAccountsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProviderAccountsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProviderAccountsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateProviderAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ProviderAccount
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateProviderAccountResponse) GetJSON201() *ProviderAccount {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateProviderAccountResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateProviderAccountResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateProviderAccountResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateProviderAccountResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r CreateProviderAccountResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateProviderAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateProviderAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateProviderAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateProviderAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteProviderAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r DeleteProviderAccountResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r DeleteProviderAccountResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DeleteProviderAccountResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r DeleteProviderAccountResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteProviderAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteProviderAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteProviderAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteProviderAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetProviderAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderAccount
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProviderAccountResponse) GetJSON200() *ProviderAccount {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetProviderAccountResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetProviderAccountResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetProviderAccountResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r GetProviderAccountResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProviderAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProviderAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProviderAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProviderAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PatchProviderAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderAccount
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PatchProviderAccountResponse) GetJSON200() *ProviderAccount {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PatchProviderAccountResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PatchProviderAccountResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PatchProviderAccountResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PatchProviderAccountResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r PatchProviderAccountResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r PatchProviderAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchProviderAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchProviderAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchProviderAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListProviderZonesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderZonePage
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProviderZonesResponse) GetJSON200() *ProviderZonePage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListProviderZonesResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListProviderZonesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListProviderZonesResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r ListProviderZonesResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProviderZonesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProviderZonesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProviderZonesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProviderZonesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateProviderZoneResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ProviderZone
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateProviderZoneResponse) GetJSON201() *ProviderZone {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r CreateProviderZoneResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateProviderZoneResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateProviderZoneResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateProviderZoneResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateProviderZoneResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAllProviderZonesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderZonePage
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAllProviderZonesResponse) GetJSON200() *ProviderZonePage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListAllProviderZonesResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListAllProviderZonesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r ListAllProviderZonesResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAllProviderZonesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAllProviderZonesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAllProviderZonesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAllProviderZonesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteProviderZoneResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r DeleteProviderZoneResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r DeleteProviderZoneResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DeleteProviderZoneResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r DeleteProviderZoneResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r DeleteProviderZoneResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteProviderZoneResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteProviderZoneResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteProviderZoneResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteProviderZoneResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PatchProviderZoneResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProviderZone
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PatchProviderZoneResponse) GetJSON200() *ProviderZone {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r PatchProviderZoneResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r PatchProviderZoneResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchProviderZoneResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchProviderZoneResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchProviderZoneResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListRolesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10567,6 +12523,200 @@ func (c *ClientWithResponses) PatchPlatformUserWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParsePatchPlatformUserResponse(rsp)
+}
+
+// ListProviderAccountsWithResponse List provider accounts
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /provider-accounts (the `ListProviderAccounts` operationId).
+func (c *ClientWithResponses) ListProviderAccountsWithResponse(ctx context.Context, params *ListProviderAccountsParams, reqEditors ...RequestEditorFn) (*ListProviderAccountsResponse, error) {
+	rsp, err := c.ListProviderAccounts(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProviderAccountsResponse(rsp)
+}
+
+// CreateProviderAccountWithBodyWithResponse Create provider account
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+func (c *ClientWithResponses) CreateProviderAccountWithBodyWithResponse(ctx context.Context, params *CreateProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProviderAccountResponse, error) {
+	rsp, err := c.CreateProviderAccountWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProviderAccountResponse(rsp)
+}
+
+// CreateProviderAccountWithResponse Create provider account
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /provider-accounts (the `CreateProviderAccount` operationId).
+func (c *ClientWithResponses) CreateProviderAccountWithResponse(ctx context.Context, params *CreateProviderAccountParams, body CreateProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProviderAccountResponse, error) {
+	rsp, err := c.CreateProviderAccount(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProviderAccountResponse(rsp)
+}
+
+// DeleteProviderAccountWithResponse Delete provider account
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /provider-accounts/{accountId} (the `DeleteProviderAccount` operationId).
+func (c *ClientWithResponses) DeleteProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *DeleteProviderAccountParams, reqEditors ...RequestEditorFn) (*DeleteProviderAccountResponse, error) {
+	rsp, err := c.DeleteProviderAccount(ctx, accountId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteProviderAccountResponse(rsp)
+}
+
+// GetProviderAccountWithResponse Get provider account
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /provider-accounts/{accountId} (the `GetProviderAccount` operationId).
+func (c *ClientWithResponses) GetProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *GetProviderAccountParams, reqEditors ...RequestEditorFn) (*GetProviderAccountResponse, error) {
+	rsp, err := c.GetProviderAccount(ctx, accountId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProviderAccountResponse(rsp)
+}
+
+// PatchProviderAccountWithBodyWithResponse Update provider account
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+func (c *ClientWithResponses) PatchProviderAccountWithBodyWithResponse(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProviderAccountResponse, error) {
+	rsp, err := c.PatchProviderAccountWithBody(ctx, accountId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProviderAccountResponse(rsp)
+}
+
+// PatchProviderAccountWithResponse Update provider account
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /provider-accounts/{accountId} (the `PatchProviderAccount` operationId).
+func (c *ClientWithResponses) PatchProviderAccountWithResponse(ctx context.Context, accountId AccountID, params *PatchProviderAccountParams, body PatchProviderAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProviderAccountResponse, error) {
+	rsp, err := c.PatchProviderAccount(ctx, accountId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProviderAccountResponse(rsp)
+}
+
+// ListProviderZonesWithResponse List provider account zones
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /provider-accounts/{accountId}/zones (the `ListProviderZones` operationId).
+func (c *ClientWithResponses) ListProviderZonesWithResponse(ctx context.Context, accountId AccountID, params *ListProviderZonesParams, reqEditors ...RequestEditorFn) (*ListProviderZonesResponse, error) {
+	rsp, err := c.ListProviderZones(ctx, accountId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProviderZonesResponse(rsp)
+}
+
+// CreateProviderZoneWithBodyWithResponse Create provider zone
+//
+// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+func (c *ClientWithResponses) CreateProviderZoneWithBodyWithResponse(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProviderZoneResponse, error) {
+	rsp, err := c.CreateProviderZoneWithBody(ctx, accountId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProviderZoneResponse(rsp)
+}
+
+// CreateProviderZoneWithResponse Create provider zone
+//
+// Registers an external zone/service scope for a provider account. Repeating the same external zone id for the same account returns the existing zone; a zone id owned by another tenant or account is rejected.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /provider-accounts/{accountId}/zones (the `CreateProviderZone` operationId).
+func (c *ClientWithResponses) CreateProviderZoneWithResponse(ctx context.Context, accountId AccountID, params *CreateProviderZoneParams, body CreateProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProviderZoneResponse, error) {
+	rsp, err := c.CreateProviderZone(ctx, accountId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProviderZoneResponse(rsp)
+}
+
+// ListAllProviderZonesWithResponse List tenant provider zones
+//
+// Lists every zone in the selected tenant with its provider, account and linked-hostname count.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /provider-zones (the `ListAllProviderZones` operationId).
+func (c *ClientWithResponses) ListAllProviderZonesWithResponse(ctx context.Context, params *ListAllProviderZonesParams, reqEditors ...RequestEditorFn) (*ListAllProviderZonesResponse, error) {
+	rsp, err := c.ListAllProviderZones(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAllProviderZonesResponse(rsp)
+}
+
+// DeleteProviderZoneWithResponse Delete a provider zone
+//
+// Deletes a zone only when no hostname binding or log source references it.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /provider-zones/{zoneId} (the `DeleteProviderZone` operationId).
+func (c *ClientWithResponses) DeleteProviderZoneWithResponse(ctx context.Context, zoneId ZoneID, params *DeleteProviderZoneParams, reqEditors ...RequestEditorFn) (*DeleteProviderZoneResponse, error) {
+	rsp, err := c.DeleteProviderZone(ctx, zoneId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteProviderZoneResponse(rsp)
+}
+
+// PatchProviderZoneWithBodyWithResponse Update a provider zone
+//
+// Updates the display name or active state. External zone identity, account and provider are immutable.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+func (c *ClientWithResponses) PatchProviderZoneWithBodyWithResponse(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchProviderZoneResponse, error) {
+	rsp, err := c.PatchProviderZoneWithBody(ctx, zoneId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProviderZoneResponse(rsp)
+}
+
+// PatchProviderZoneWithResponse Update a provider zone
+//
+// Updates the display name or active state. External zone identity, account and provider are immutable.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /provider-zones/{zoneId} (the `PatchProviderZone` operationId).
+func (c *ClientWithResponses) PatchProviderZoneWithResponse(ctx context.Context, zoneId ZoneID, params *PatchProviderZoneParams, body PatchProviderZoneJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchProviderZoneResponse, error) {
+	rsp, err := c.PatchProviderZone(ctx, zoneId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchProviderZoneResponse(rsp)
 }
 
 // ListRolesWithResponse Role catalog
@@ -12775,6 +14925,573 @@ func ParsePatchPlatformUserResponse(rsp *http.Response) (*PatchPlatformUserRespo
 			return nil, err
 		}
 		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProviderAccountsResponse parses an HTTP response from a ListProviderAccountsWithResponse call
+func ParseListProviderAccountsResponse(rsp *http.Response) (*ListProviderAccountsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProviderAccountsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderAccountPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateProviderAccountResponse parses an HTTP response from a CreateProviderAccountWithResponse call
+func ParseCreateProviderAccountResponse(rsp *http.Response) (*CreateProviderAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateProviderAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ProviderAccount
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteProviderAccountResponse parses an HTTP response from a DeleteProviderAccountWithResponse call
+func ParseDeleteProviderAccountResponse(rsp *http.Response) (*DeleteProviderAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteProviderAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetProviderAccountResponse parses an HTTP response from a GetProviderAccountWithResponse call
+func ParseGetProviderAccountResponse(rsp *http.Response) (*GetProviderAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProviderAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderAccount
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchProviderAccountResponse parses an HTTP response from a PatchProviderAccountWithResponse call
+func ParsePatchProviderAccountResponse(rsp *http.Response) (*PatchProviderAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchProviderAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderAccount
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProviderZonesResponse parses an HTTP response from a ListProviderZonesWithResponse call
+func ParseListProviderZonesResponse(rsp *http.Response) (*ListProviderZonesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProviderZonesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderZonePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateProviderZoneResponse parses an HTTP response from a CreateProviderZoneWithResponse call
+func ParseCreateProviderZoneResponse(rsp *http.Response) (*CreateProviderZoneResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateProviderZoneResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ProviderZone
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAllProviderZonesResponse parses an HTTP response from a ListAllProviderZonesWithResponse call
+func ParseListAllProviderZonesResponse(rsp *http.Response) (*ListAllProviderZonesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAllProviderZonesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderZonePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteProviderZoneResponse parses an HTTP response from a DeleteProviderZoneWithResponse call
+func ParseDeleteProviderZoneResponse(rsp *http.Response) (*DeleteProviderZoneResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteProviderZoneResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchProviderZoneResponse parses an HTTP response from a PatchProviderZoneWithResponse call
+func ParsePatchProviderZoneResponse(rsp *http.Response) (*PatchProviderZoneResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchProviderZoneResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProviderZone
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
 
 	}
 
