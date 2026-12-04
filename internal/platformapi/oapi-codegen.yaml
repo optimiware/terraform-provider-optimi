@@ -34,6 +34,13 @@ output-options:
     - createProviderZone
     - patchProviderZone
     - deleteProviderZone
+    # Log sources
+    - listLogSources
+    - createLogSource
+    - getLogSource
+    - patchLogSource
+    - deleteLogSource
+    - getLogSourceToken
     # Hosts & CDN bindings
     - listHosts
     - createHost

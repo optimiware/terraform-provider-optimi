@@ -219,6 +219,27 @@ func (e InvitationStatus) Valid() bool {
 	}
 }
 
+// Defines values for LogSourceStatus.
+const (
+	LogSourceStatusActive   LogSourceStatus = "active"
+	LogSourceStatusDisabled LogSourceStatus = "disabled"
+	LogSourceStatusPaused   LogSourceStatus = "paused"
+)
+
+// Valid indicates whether the value is a known member of the LogSourceStatus enum.
+func (e LogSourceStatus) Valid() bool {
+	switch e {
+	case LogSourceStatusActive:
+		return true
+	case LogSourceStatusDisabled:
+		return true
+	case LogSourceStatusPaused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberStatus.
 const (
 	MemberStatusActive  MemberStatus = "active"
@@ -231,6 +252,27 @@ func (e MemberStatus) Valid() bool {
 	case MemberStatusActive:
 		return true
 	case MemberStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PatchLogSourceRequestStatus.
+const (
+	PatchLogSourceRequestStatusActive   PatchLogSourceRequestStatus = "active"
+	PatchLogSourceRequestStatusDisabled PatchLogSourceRequestStatus = "disabled"
+	PatchLogSourceRequestStatusPaused   PatchLogSourceRequestStatus = "paused"
+)
+
+// Valid indicates whether the value is a known member of the PatchLogSourceRequestStatus enum.
+func (e PatchLogSourceRequestStatus) Valid() bool {
+	switch e {
+	case PatchLogSourceRequestStatusActive:
+		return true
+	case PatchLogSourceRequestStatusDisabled:
+		return true
+	case PatchLogSourceRequestStatusPaused:
 		return true
 	default:
 		return false
@@ -486,6 +528,15 @@ type CreateInvitationRequest struct {
 
 	// Roles Customer roles; defaults to customer-viewer.
 	Roles *[]string `json:"roles,omitempty"`
+}
+
+// CreateLogSourceRequest defines model for CreateLogSourceRequest.
+type CreateLogSourceRequest struct {
+	Name              string `json:"name"`
+	ProviderAccountId string `json:"providerAccountId"`
+
+	// ProviderZoneId Existing zone belonging to the selected provider account; omitted for an account-level source.
+	ProviderZoneId *string `json:"providerZoneId,omitempty"`
 }
 
 // CreatePlatformInvitationRequest defines model for CreatePlatformInvitationRequest.
@@ -746,6 +797,31 @@ type InvitationStaffTenant struct {
 // InvitationStatus Derived from timestamps. `expired` is a pending offer past its expiry.
 type InvitationStatus string
 
+// LogSource defines model for LogSource.
+type LogSource struct {
+	CreatedAt         *time.Time      `json:"createdAt,omitempty"`
+	Id                string          `json:"id"`
+	Name              string          `json:"name"`
+	ProviderAccountId string          `json:"providerAccountId"`
+	Status            LogSourceStatus `json:"status"`
+	ZoneName          *string         `json:"zoneName,omitempty"`
+}
+
+// LogSourceStatus defines model for LogSource.Status.
+type LogSourceStatus string
+
+// LogSourcePage defines model for LogSourcePage.
+type LogSourcePage struct {
+	Items      []LogSource `json:"items"`
+	NextCursor *string     `json:"nextCursor,omitempty"`
+}
+
+// LogSourceTokenResponse defines model for LogSourceTokenResponse.
+type LogSourceTokenResponse struct {
+	SourceId string `json:"sourceId"`
+	Token    string `json:"token"`
+}
+
 // Member defines model for Member.
 type Member struct {
 	Active      bool       `json:"active"`
@@ -820,6 +896,15 @@ type PatchEntitlementRequest struct {
 type PatchHostRequest struct {
 	Active *bool `json:"active,omitempty"`
 }
+
+// PatchLogSourceRequest defines model for PatchLogSourceRequest.
+type PatchLogSourceRequest struct {
+	Name   *string                      `json:"name,omitempty"`
+	Status *PatchLogSourceRequestStatus `json:"status,omitempty"`
+}
+
+// PatchLogSourceRequestStatus defines model for PatchLogSourceRequest.Status.
+type PatchLogSourceRequestStatus string
 
 // PatchMemberRequest defines model for PatchMemberRequest.
 type PatchMemberRequest struct {
@@ -1203,6 +1288,9 @@ type PlatformUserID = string
 // RoleName defines model for RoleName.
 type RoleName = string
 
+// SourceID defines model for SourceID.
+type SourceID = string
+
 // SubscriptionID defines model for SubscriptionID.
 type SubscriptionID = string
 
@@ -1343,6 +1431,55 @@ type ResendInvitationParams struct {
 
 // RevokeInvitationParams defines parameters for RevokeInvitation.
 type RevokeInvitationParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// ListLogSourcesParams defines parameters for ListLogSources.
+type ListLogSourcesParams struct {
+	// Cursor Opaque pagination cursor.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// CreateLogSourceParams defines parameters for CreateLogSource.
+type CreateLogSourceParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// DeleteLogSourceParams defines parameters for DeleteLogSource.
+type DeleteLogSourceParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetLogSourceParams defines parameters for GetLogSource.
+type GetLogSourceParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+}
+
+// PatchLogSourceParams defines parameters for PatchLogSource.
+type PatchLogSourceParams struct {
+	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
+	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
+
+	// IdempotencyKey Opaque client-generated key reused only for the same canonical request.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetLogSourceTokenParams defines parameters for GetLogSourceToken.
+type GetLogSourceTokenParams struct {
 	// XOptimiTenant Selected internal tenant UUID. The server verifies that it is within the caller's authorized tenant scope. When omitted the server resolves the tenant from the authenticated identity; identities with more than one tenant in scope (platform staff) must send it explicitly.
 	XOptimiTenant *TenantSelection `json:"X-Optimi-Tenant,omitempty"`
 }
@@ -1629,6 +1766,12 @@ type EditInvitationJSONRequestBody = EditInvitationRequest
 
 // ResendInvitationJSONRequestBody defines body for ResendInvitation for application/json ContentType.
 type ResendInvitationJSONRequestBody = ResendInvitationRequest
+
+// CreateLogSourceJSONRequestBody defines body for CreateLogSource for application/json ContentType.
+type CreateLogSourceJSONRequestBody = CreateLogSourceRequest
+
+// PatchLogSourceJSONRequestBody defines body for PatchLogSource for application/json ContentType.
+type PatchLogSourceJSONRequestBody = PatchLogSourceRequest
 
 // PatchMemberJSONRequestBody defines body for PatchMember for application/json ContentType.
 type PatchMemberJSONRequestBody = PatchMemberRequest
@@ -1917,6 +2060,56 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /invitations/{invitationId}/revoke (the `RevokeInvitation` operationId).
 	RevokeInvitation(ctx context.Context, invitationId InvitationID, params *RevokeInvitationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListLogSources List log sources
+	//
+	// Corresponds with GET /log-sources (the `ListLogSources` operationId).
+	ListLogSources(ctx context.Context, params *ListLogSourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLogSourceWithBody Create log source
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+	CreateLogSourceWithBody(ctx context.Context, params *CreateLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLogSource Create log source
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+	CreateLogSource(ctx context.Context, params *CreateLogSourceParams, body CreateLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteLogSource Delete log source
+	//
+	// Corresponds with DELETE /log-sources/{sourceId} (the `DeleteLogSource` operationId).
+	DeleteLogSource(ctx context.Context, sourceId SourceID, params *DeleteLogSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLogSource Get log source
+	//
+	// Corresponds with GET /log-sources/{sourceId} (the `GetLogSource` operationId).
+	GetLogSource(ctx context.Context, sourceId SourceID, params *GetLogSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchLogSourceWithBody Update log source
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+	PatchLogSourceWithBody(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchLogSource Update log source
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+	PatchLogSource(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, body PatchLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLogSourceToken Read log-source ingest token
+	//
+	// Returns the token derived from the source's stored salt. Reading never rotates or invalidates the token already embedded in a live Logpush destination; use rotate-token to replace it.
+	//
+	// Corresponds with GET /log-sources/{sourceId}/token (the `GetLogSourceToken` operationId).
+	GetLogSourceToken(ctx context.Context, sourceId SourceID, params *GetLogSourceTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCurrentUser Current dashboard identity
 	//
@@ -2744,6 +2937,136 @@ func (c *Client) ResendInvitation(ctx context.Context, invitationId InvitationID
 // Corresponds with POST /invitations/{invitationId}/revoke (the `RevokeInvitation` operationId).
 func (c *Client) RevokeInvitation(ctx context.Context, invitationId InvitationID, params *RevokeInvitationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeInvitationRequest(c.Server, invitationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListLogSources List log sources
+//
+// Corresponds with GET /log-sources (the `ListLogSources` operationId).
+func (c *Client) ListLogSources(ctx context.Context, params *ListLogSourcesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLogSourcesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateLogSourceWithBody Create log source
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+func (c *Client) CreateLogSourceWithBody(ctx context.Context, params *CreateLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLogSourceRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateLogSource Create log source
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+func (c *Client) CreateLogSource(ctx context.Context, params *CreateLogSourceParams, body CreateLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLogSourceRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteLogSource Delete log source
+//
+// Corresponds with DELETE /log-sources/{sourceId} (the `DeleteLogSource` operationId).
+func (c *Client) DeleteLogSource(ctx context.Context, sourceId SourceID, params *DeleteLogSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteLogSourceRequest(c.Server, sourceId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLogSource Get log source
+//
+// Corresponds with GET /log-sources/{sourceId} (the `GetLogSource` operationId).
+func (c *Client) GetLogSource(ctx context.Context, sourceId SourceID, params *GetLogSourceParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLogSourceRequest(c.Server, sourceId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchLogSourceWithBody Update log source
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+func (c *Client) PatchLogSourceWithBody(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchLogSourceRequestWithBody(c.Server, sourceId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PatchLogSource Update log source
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+func (c *Client) PatchLogSource(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, body PatchLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchLogSourceRequest(c.Server, sourceId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLogSourceToken Read log-source ingest token
+//
+// Returns the token derived from the source's stored salt. Reading never rotates or invalidates the token already embedded in a live Logpush destination; use rotate-token to replace it.
+//
+// Corresponds with GET /log-sources/{sourceId}/token (the `GetLogSourceToken` operationId).
+func (c *Client) GetLogSourceToken(ctx context.Context, sourceId SourceID, params *GetLogSourceTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLogSourceTokenRequest(c.Server, sourceId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4751,6 +5074,378 @@ func NewRevokeInvitationRequest(server string, invitationId InvitationID, params
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewListLogSourcesRequest constructs an http.Request for the ListLogSources method
+func NewListLogSourcesRequest(server string, params *ListLogSourcesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewCreateLogSourceRequest calls the generic CreateLogSource builder with application/json body
+func NewCreateLogSourceRequest(server string, params *CreateLogSourceParams, body CreateLogSourceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateLogSourceRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateLogSourceRequestWithBody constructs an http.Request for the CreateLogSource method, with any body, and a specified content type
+func NewCreateLogSourceRequestWithBody(server string, params *CreateLogSourceParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteLogSourceRequest constructs an http.Request for the DeleteLogSource method
+func NewDeleteLogSourceRequest(server string, sourceId SourceID, params *DeleteLogSourceParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetLogSourceRequest constructs an http.Request for the GetLogSource method
+func NewGetLogSourceRequest(server string, sourceId SourceID, params *GetLogSourceParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewPatchLogSourceRequest calls the generic PatchLogSource builder with application/json body
+func NewPatchLogSourceRequest(server string, sourceId SourceID, params *PatchLogSourceParams, body PatchLogSourceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchLogSourceRequestWithBody(server, sourceId, params, "application/json", bodyReader)
+}
+
+// NewPatchLogSourceRequestWithBody constructs an http.Request for the PatchLogSource method, with any body, and a specified content type
+func NewPatchLogSourceRequestWithBody(server string, sourceId SourceID, params *PatchLogSourceParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.XOptimiTenant != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Optimi-Tenant", *params.XOptimiTenant, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Optimi-Tenant", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetLogSourceTokenRequest constructs an http.Request for the GetLogSourceToken method
+func NewGetLogSourceTokenRequest(server string, sourceId SourceID, params *GetLogSourceTokenParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sourceId", sourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/log-sources/%s/token", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -7317,6 +8012,64 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /invitations/{invitationId}/revoke (the `RevokeInvitation` operationId).
 	RevokeInvitationWithResponse(ctx context.Context, invitationId InvitationID, params *RevokeInvitationParams, reqEditors ...RequestEditorFn) (*RevokeInvitationResponse, error)
 
+	// ListLogSourcesWithResponse List log sources
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /log-sources (the `ListLogSources` operationId).
+	ListLogSourcesWithResponse(ctx context.Context, params *ListLogSourcesParams, reqEditors ...RequestEditorFn) (*ListLogSourcesResponse, error)
+
+	// CreateLogSourceWithBodyWithResponse Create log source
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+	CreateLogSourceWithBodyWithResponse(ctx context.Context, params *CreateLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLogSourceResponse, error)
+
+	// CreateLogSourceWithResponse Create log source
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+	CreateLogSourceWithResponse(ctx context.Context, params *CreateLogSourceParams, body CreateLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLogSourceResponse, error)
+
+	// DeleteLogSourceWithResponse Delete log source
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /log-sources/{sourceId} (the `DeleteLogSource` operationId).
+	DeleteLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *DeleteLogSourceParams, reqEditors ...RequestEditorFn) (*DeleteLogSourceResponse, error)
+
+	// GetLogSourceWithResponse Get log source
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /log-sources/{sourceId} (the `GetLogSource` operationId).
+	GetLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *GetLogSourceParams, reqEditors ...RequestEditorFn) (*GetLogSourceResponse, error)
+
+	// PatchLogSourceWithBodyWithResponse Update log source
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+	PatchLogSourceWithBodyWithResponse(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchLogSourceResponse, error)
+
+	// PatchLogSourceWithResponse Update log source
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+	PatchLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, body PatchLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchLogSourceResponse, error)
+
+	// GetLogSourceTokenWithResponse Read log-source ingest token
+	//
+	// Returns the token derived from the source's stored salt. Reading never rotates or invalidates the token already embedded in a live Logpush destination; use rotate-token to replace it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /log-sources/{sourceId}/token (the `GetLogSourceToken` operationId).
+	GetLogSourceTokenWithResponse(ctx context.Context, sourceId SourceID, params *GetLogSourceTokenParams, reqEditors ...RequestEditorFn) (*GetLogSourceTokenResponse, error)
+
 	// GetCurrentUserWithResponse Current dashboard identity
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8952,6 +9705,420 @@ func (r RevokeInvitationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RevokeInvitationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListLogSourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogSourcePage
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListLogSourcesResponse) GetJSON200() *LogSourcePage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListLogSourcesResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListLogSourcesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r ListLogSourcesResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r ListLogSourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListLogSourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLogSourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListLogSourcesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateLogSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *LogSource
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateLogSourceResponse) GetJSON201() *LogSource {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateLogSourceResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateLogSourceResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateLogSourceResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateLogSourceResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r CreateLogSourceResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateLogSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateLogSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateLogSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateLogSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteLogSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r DeleteLogSourceResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r DeleteLogSourceResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DeleteLogSourceResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r DeleteLogSourceResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteLogSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteLogSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteLogSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteLogSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetLogSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogSource
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLogSourceResponse) GetJSON200() *LogSource {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetLogSourceResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetLogSourceResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetLogSourceResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r GetLogSourceResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLogSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLogSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLogSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLogSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PatchLogSourceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogSource
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PatchLogSourceResponse) GetJSON200() *LogSource {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PatchLogSourceResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PatchLogSourceResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PatchLogSourceResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PatchLogSourceResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r PatchLogSourceResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r PatchLogSourceResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchLogSourceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchLogSourceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchLogSourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetLogSourceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LogSourceTokenResponse
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON501 the response for an HTTP 501 `application/problem+json` response
+	ApplicationproblemJSON501 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLogSourceTokenResponse) GetJSON200() *LogSourceTokenResponse {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetLogSourceTokenResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetLogSourceTokenResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetLogSourceTokenResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON501 returns the response for an HTTP 501 `application/problem+json` response
+func (r GetLogSourceTokenResponse) GetApplicationproblemJSON501() *Problem {
+	return r.ApplicationproblemJSON501
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLogSourceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLogSourceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLogSourceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLogSourceTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12152,6 +13319,112 @@ func (c *ClientWithResponses) RevokeInvitationWithResponse(ctx context.Context, 
 	return ParseRevokeInvitationResponse(rsp)
 }
 
+// ListLogSourcesWithResponse List log sources
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /log-sources (the `ListLogSources` operationId).
+func (c *ClientWithResponses) ListLogSourcesWithResponse(ctx context.Context, params *ListLogSourcesParams, reqEditors ...RequestEditorFn) (*ListLogSourcesResponse, error) {
+	rsp, err := c.ListLogSources(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLogSourcesResponse(rsp)
+}
+
+// CreateLogSourceWithBodyWithResponse Create log source
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+func (c *ClientWithResponses) CreateLogSourceWithBodyWithResponse(ctx context.Context, params *CreateLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLogSourceResponse, error) {
+	rsp, err := c.CreateLogSourceWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLogSourceResponse(rsp)
+}
+
+// CreateLogSourceWithResponse Create log source
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /log-sources (the `CreateLogSource` operationId).
+func (c *ClientWithResponses) CreateLogSourceWithResponse(ctx context.Context, params *CreateLogSourceParams, body CreateLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLogSourceResponse, error) {
+	rsp, err := c.CreateLogSource(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLogSourceResponse(rsp)
+}
+
+// DeleteLogSourceWithResponse Delete log source
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /log-sources/{sourceId} (the `DeleteLogSource` operationId).
+func (c *ClientWithResponses) DeleteLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *DeleteLogSourceParams, reqEditors ...RequestEditorFn) (*DeleteLogSourceResponse, error) {
+	rsp, err := c.DeleteLogSource(ctx, sourceId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteLogSourceResponse(rsp)
+}
+
+// GetLogSourceWithResponse Get log source
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /log-sources/{sourceId} (the `GetLogSource` operationId).
+func (c *ClientWithResponses) GetLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *GetLogSourceParams, reqEditors ...RequestEditorFn) (*GetLogSourceResponse, error) {
+	rsp, err := c.GetLogSource(ctx, sourceId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLogSourceResponse(rsp)
+}
+
+// PatchLogSourceWithBodyWithResponse Update log source
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+func (c *ClientWithResponses) PatchLogSourceWithBodyWithResponse(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchLogSourceResponse, error) {
+	rsp, err := c.PatchLogSourceWithBody(ctx, sourceId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchLogSourceResponse(rsp)
+}
+
+// PatchLogSourceWithResponse Update log source
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /log-sources/{sourceId} (the `PatchLogSource` operationId).
+func (c *ClientWithResponses) PatchLogSourceWithResponse(ctx context.Context, sourceId SourceID, params *PatchLogSourceParams, body PatchLogSourceJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchLogSourceResponse, error) {
+	rsp, err := c.PatchLogSource(ctx, sourceId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchLogSourceResponse(rsp)
+}
+
+// GetLogSourceTokenWithResponse Read log-source ingest token
+//
+// Returns the token derived from the source's stored salt. Reading never rotates or invalidates the token already embedded in a live Logpush destination; use rotate-token to replace it.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /log-sources/{sourceId}/token (the `GetLogSourceToken` operationId).
+func (c *ClientWithResponses) GetLogSourceTokenWithResponse(ctx context.Context, sourceId SourceID, params *GetLogSourceTokenParams, reqEditors ...RequestEditorFn) (*GetLogSourceTokenResponse, error) {
+	rsp, err := c.GetLogSourceToken(ctx, sourceId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLogSourceTokenResponse(rsp)
+}
+
 // GetCurrentUserWithResponse Current dashboard identity
 //
 // Returns a wrapper object for the known response body format(s).
@@ -13888,6 +15161,333 @@ func ParseRevokeInvitationResponse(rsp *http.Response) (*RevokeInvitationRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListLogSourcesResponse parses an HTTP response from a ListLogSourcesWithResponse call
+func ParseListLogSourcesResponse(rsp *http.Response) (*ListLogSourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLogSourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogSourcePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateLogSourceResponse parses an HTTP response from a CreateLogSourceWithResponse call
+func ParseCreateLogSourceResponse(rsp *http.Response) (*CreateLogSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateLogSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest LogSource
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteLogSourceResponse parses an HTTP response from a DeleteLogSourceWithResponse call
+func ParseDeleteLogSourceResponse(rsp *http.Response) (*DeleteLogSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteLogSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLogSourceResponse parses an HTTP response from a GetLogSourceWithResponse call
+func ParseGetLogSourceResponse(rsp *http.Response) (*GetLogSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLogSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogSource
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchLogSourceResponse parses an HTTP response from a PatchLogSourceWithResponse call
+func ParsePatchLogSourceResponse(rsp *http.Response) (*PatchLogSourceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchLogSourceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogSource
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLogSourceTokenResponse parses an HTTP response from a GetLogSourceTokenWithResponse call
+func ParseGetLogSourceTokenResponse(rsp *http.Response) (*GetLogSourceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLogSourceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LogSourceTokenResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
 
 	}
 

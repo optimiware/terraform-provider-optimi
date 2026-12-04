@@ -201,6 +201,7 @@ func (p *OptimiProvider) Resources(_ context.Context) []func() resource.Resource
 		NewHostResource,
 		NewHostnameProviderResource,
 		NewInvitationResource,
+		NewLogSourceResource,
 		NewMemberResource,
 		NewMemberFeatureResource,
 		NewMemberRoleResource,
